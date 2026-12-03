@@ -1,0 +1,46 @@
+name: Android (OpenGL)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components (API 33, CMake 3.22.1, NDK 25)
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-33" "build-tools;33.0.2" "cmake;3.22.1" "ndk;25.2.9519653"
+
+      - name: Generate ArmorPaint Android project
+        run: |
+          cd armorpaint
+          chmod +x ../armorcore/make ../armorcore/tools/bin/linux_x64/amake
+          ../armorcore/make --graphics opengl --target android
+
+      - name: Build Debug APK
+        run: |
+          cd armorpaint/build/ArmorPaint
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArmorPaint-android-opengl-debug
+          path: armorpaint/build/ArmorPaint/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
