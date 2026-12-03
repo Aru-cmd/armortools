@@ -135,4 +135,7 @@ uint32_t kinc_a2_samples_per_second(void) {
 	return 44100;
 }
 
+#else
+void pauseAudio() {}
+void resumeAudio() {}
 #endif
